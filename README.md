@@ -341,6 +341,12 @@ Contributions are welcome. Please open an issue to discuss proposed changes
 before submitting a pull request. See [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md)
 for the development workflow and translation guide.
 
+## Contributors
+
+- [flingr](https://github.com/flingr) — reported the missing D-Bus session
+  service and identified the `--gapplication-service` requirement in
+  [issue #1](https://github.com/axpnet/supershot/issues/1).
+
 ## Support
 
 If you find SuperShot useful, consider supporting its development:
