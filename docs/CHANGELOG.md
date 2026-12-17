@@ -256,6 +256,23 @@ environments and distributions.
 
 ---
 
+## [1.2.4] -- 2026-07-11
+
+Security and dependency maintenance.
+
+### Security
+
+- **Snap rebuild**: Rebuilt to incorporate Ubuntu Security Notice USN-8495-1
+  (`libnghttp2-14`) in the runtime stage.
+
+### Dependencies
+
+- Updated Rust crates to their latest compatible versions, including
+  GTK4/Libadwaita 0.11.4/0.9.2, zbus/zvariant 5.17/5.13, Tokio, regex,
+  chrono and wasm-bindgen.
+
+---
+
 ## [1.2.3] -- 2026-05-26
 
 ### Security
