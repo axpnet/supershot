@@ -1,0 +1,3 @@
+[D-BUS Service]
+Name=com.github.axpnet.SuperShot
+Exec=@BINDIR@/supershot --gapplication-service

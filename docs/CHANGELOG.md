@@ -11,6 +11,31 @@ Version numbering adheres to [Semantic Versioning](https://semver.org/spec/v2.0.
 
 ---
 
+## [1.3.2] -- 2026-12-17
+
+Desktop activation through D-Bus.
+
+### Fixed
+
+- **D-Bus activation now works from desktop launchers.** Packages install the
+  `com.github.axpnet.SuperShot` session service declared by the desktop entry.
+  The hidden `--gapplication-service` option is accepted by the CLI and passed
+  through to `GApplication`, allowing the desktop to start and activate the app.
+- **Editing an existing image no longer deletes the original.** The preview
+  previously treated a file opened with `--edit` as a disposable portal capture:
+  Save could remove it as a duplicate, and Discard or Close deleted it directly.
+  Only files produced by a new capture are now eligible for cleanup.
+
+### Dependencies
+
+- Updated `ashpd` to 0.14 and the locked Tokio, rustix, serde and
+  pin-project-lite releases, clearing the advisories and yanked versions found
+  by the release audit.
+- Replaced `chrono` with `jiff` for local capture timestamps. The existing
+  filename, watermark and notification formats are covered by regression tests.
+
+---
+
 ## [1.3.1] -- 2026-09-25
 
 Startup crash on machines that had previously built SuperShot from source.
@@ -443,7 +468,8 @@ First public release.
 
 ---
 
-[Unreleased]: https://github.com/axpnet/supershot/compare/v1.3.1...HEAD
+[Unreleased]: https://github.com/axpnet/supershot/compare/v1.3.2...HEAD
+[1.3.2]: https://github.com/axpnet/supershot/compare/v1.3.1...v1.3.2
 [1.3.1]: https://github.com/axpnet/supershot/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/axpnet/supershot/compare/v1.2.4...v1.3.0
 [1.2.4]: https://github.com/axpnet/supershot/compare/v1.2.3...v1.2.4

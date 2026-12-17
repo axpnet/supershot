@@ -29,6 +29,10 @@ BINARY="${SUPERSHOT_BINARY:-target/release/supershot}"
 
 install -Dm755 "$BINARY"                                          "$ROOT/bin/supershot"
 install -Dm644 "data/$APP_ID.desktop"                             "$ROOT/share/applications/$APP_ID.desktop"
+install -d "$ROOT/share/dbus-1/services"
+sed "s|@BINDIR@|$PREFIX/bin|g" "data/$APP_ID.service.in" \
+    > "$ROOT/share/dbus-1/services/$APP_ID.service"
+chmod 644 "$ROOT/share/dbus-1/services/$APP_ID.service"
 install -Dm644 "data/$APP_ID.gschema.xml"                         "$ROOT/share/glib-2.0/schemas/$APP_ID.gschema.xml"
 install -Dm644 "data/$APP_ID.metainfo.xml"                        "$ROOT/share/metainfo/$APP_ID.metainfo.xml"
 install -Dm644 "data/icons/hicolor/scalable/apps/$APP_ID.svg"     "$ROOT/share/icons/hicolor/scalable/apps/$APP_ID.svg"

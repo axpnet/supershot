@@ -176,6 +176,8 @@ mod imp {
         // --- Capture context ---
         pub options: RefCell<CaptureOptions>,
         pub uri: RefCell<String>,
+        /// True only for a newly captured image whose portal copy is disposable.
+        pub cleanup_source: Cell<bool>,
         pub temp: RefCell<Option<TempCapture>>,
         pub main_window: RefCell<Option<SuperShotWindow>>,
         pub hold_guard: RefCell<Option<gio::ApplicationHoldGuard>>,
@@ -245,6 +247,7 @@ mod imp {
                 saving: Cell::new(false),
                 options: RefCell::new(CaptureOptions::default()),
                 uri: RefCell::new(String::new()),
+                cleanup_source: Cell::new(false),
                 temp: RefCell::new(None),
                 main_window: RefCell::new(None),
                 hold_guard: RefCell::new(None),
@@ -867,13 +870,14 @@ glib::wrapper! {
 }
 
 impl PreviewWindow {
-    /// Create and present the preview window for a captured screenshot.
+    /// Create and present the preview window for a capture or an existing image.
     pub fn present_for(
         uri: String,
         temp: Option<TempCapture>,
         options: CaptureOptions,
         main_window: SuperShotWindow,
         hold: Option<gio::ApplicationHoldGuard>,
+        source_is_capture: bool,
     ) {
         let win: Self = glib::Object::new();
 
@@ -897,6 +901,7 @@ impl PreviewWindow {
 
         let imp = win.imp();
         imp.uri.replace(uri);
+        imp.cleanup_source.set(source_is_capture);
         imp.temp.replace(temp);
         imp.options.replace(options);
         imp.main_window.replace(Some(main_window));
@@ -1695,7 +1700,7 @@ impl PreviewWindow {
         // already baked in is preserved along with the edits layered on it.
         let source = SaveSource::Image {
             image: imp.source.borrow().clone(),
-            original: crate::editing::source_path(&imp.uri.borrow()),
+            original: source_for_cleanup(&imp.uri.borrow(), imp.cleanup_source.get()),
         };
 
         let crop = imp.crop_rect.get().map(|(x, y, w, h)| {
@@ -1813,9 +1818,9 @@ impl PreviewWindow {
             return;
         }
 
-        // Remove the capture the portal or the CLI tool produced, so a
-        // discarded shot leaves nothing behind.
-        if let Some(path) = crate::editing::source_path(&imp.uri.borrow()) {
+        // Remove only the copy produced for a new capture. An image opened
+        // through --edit belongs to the user and must survive Discard and Close.
+        if let Some(path) = source_for_cleanup(&imp.uri.borrow(), imp.cleanup_source.get()) {
             let _ = std::fs::remove_file(path);
         }
 
@@ -1843,6 +1848,14 @@ impl PreviewWindow {
 
         drop(temp);
         drop(hold);
+    }
+}
+
+fn source_for_cleanup(uri: &str, source_is_capture: bool) -> Option<std::path::PathBuf> {
+    if source_is_capture {
+        crate::editing::source_path(uri)
+    } else {
+        None
     }
 }
 
@@ -1878,4 +1891,20 @@ fn install_swatch_styles() {
             gtk4::STYLE_PROVIDER_PRIORITY_APPLICATION,
         );
     });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::source_for_cleanup;
+    use std::path::Path;
+
+    #[test]
+    fn existing_images_are_not_cleaned_up_as_captures() {
+        let uri = "file:///home/user/Pictures/existing.png";
+        assert_eq!(source_for_cleanup(uri, false), None);
+        assert_eq!(
+            source_for_cleanup(uri, true).as_deref(),
+            Some(Path::new("/home/user/Pictures/existing.png"))
+        );
+    }
 }

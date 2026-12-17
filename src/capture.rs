@@ -31,7 +31,7 @@ use gtk4::{glib, gio};
 use libadwaita as adw;
 use libadwaita::prelude::*;
 use ashpd::desktop::screenshot::Screenshot;
-use chrono::{DateTime, Local};
+use jiff::ZonedDateTime;
 use gettextrs::gettext;
 use std::path::{Path, PathBuf};
 
@@ -751,9 +751,9 @@ pub struct CaptureOptions {
     ///
     /// Captured once and reused for every watermark render, so the timestamp
     /// shown in the preview is byte-for-byte the timestamp written to the file.
-    /// Previously each render called `Local::now()` independently, which made
+    /// Previously each render called `ZonedDateTime::now()` independently, which made
     /// the `HH:MM:SS` preset display one time and save another.
-    pub captured_at: Option<DateTime<Local>>,
+    pub captured_at: Option<ZonedDateTime>,
 }
 
 impl CaptureOptions {
@@ -766,8 +766,8 @@ impl CaptureOptions {
         }
     }
 
-    fn timestamp(&self) -> DateTime<Local> {
-        self.captured_at.unwrap_or_else(Local::now)
+    fn timestamp(&self) -> ZonedDateTime {
+        self.captured_at.clone().unwrap_or_else(ZonedDateTime::now)
     }
 }
 
@@ -1009,7 +1009,7 @@ fn handle_screenshot_result(
     hold: Option<gio::ApplicationHoldGuard>,
 ) {
     // Freeze the capture instant once, here, so preview and file agree.
-    options.captured_at = Some(Local::now());
+    options.captured_at = Some(ZonedDateTime::now());
 
     if options.show_preview {
         crate::preview::PreviewWindow::present_for(
@@ -1018,6 +1018,7 @@ fn handle_screenshot_result(
             options,
             window.clone(),
             hold,
+            true,
         );
         return;
     }
@@ -1097,7 +1098,7 @@ fn perform_headless_screenshot(mut options: CaptureOptions) {
         };
 
         if let Some((uri, temp)) = captured {
-            options.captured_at = Some(Local::now());
+            options.captured_at = Some(ZonedDateTime::now());
             let opts = options.clone();
             let result = tokio::task::spawn_blocking(move || {
                 render_and_save(
@@ -1159,7 +1160,7 @@ pub(crate) fn send_notification(dest_path: &Path) {
         Some(&path_str.to_variant()),
     );
 
-    let notif_id = format!("screenshot-{}", Local::now().format("%H%M%S%3f"));
+    let notif_id = format!("screenshot-{}", ZonedDateTime::now().strftime("%H%M%S%3f"));
     app.send_notification(Some(&notif_id), &notification);
 }
 
@@ -1244,7 +1245,7 @@ fn destination_path(options: &CaptureOptions) -> Result<PathBuf, String> {
     let ext = if options.format_idx == 1 { "jpg" } else { "png" };
     let filename = format!(
         "Screenshot_{}_supershot.{}",
-        options.timestamp().format("%Y-%m-%d_%H-%M-%S%.3f"),
+        options.timestamp().strftime("%Y-%m-%d_%H-%M-%S%.3f"),
         ext
     );
     Ok(save_dir.join(filename))
@@ -1471,7 +1472,7 @@ pub fn watermark_text(options: &CaptureOptions) -> String {
     let fmt = WATERMARK_FORMATS
         .get(options.watermark_format as usize)
         .unwrap_or(&WATERMARK_FORMATS[0]);
-    let date_str = options.timestamp().format(fmt).to_string();
+    let date_str = options.timestamp().strftime(fmt).to_string();
 
     if options.watermark_text.is_empty() {
         date_str
@@ -1575,9 +1576,9 @@ mod tests {
     fn options() -> CaptureOptions {
         CaptureOptions {
             captured_at: Some(
-                chrono::TimeZone::with_ymd_and_hms(&Local, 2026, 8, 26, 12, 0, 0)
-                    .single()
-                    .expect("a valid local timestamp"),
+                "2026-08-26T12:00:00[UTC]"
+                    .parse()
+                    .expect("a valid timestamp"),
             ),
             ..CaptureOptions::default()
         }

@@ -148,6 +148,7 @@ mod imp {
                     window.capture_options(),
                     window,
                     None,
+                    false,
                 );
                 return;
             }

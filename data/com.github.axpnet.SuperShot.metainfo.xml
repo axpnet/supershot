@@ -87,6 +87,17 @@
   </screenshots>
 
   <releases>
+    <release version="1.3.2" date="2026-12-17">
+      <description>
+        <p>Fixed desktop activation through D-Bus.</p>
+        <ul>
+          <li>Install the com.github.axpnet.SuperShot D-Bus session service required by DBusActivatable=true</li>
+          <li>Accept and preserve --gapplication-service when the desktop starts the application</li>
+          <li>Preserve the original image when editing, saving or discarding a file opened with --edit</li>
+          <li>Updated the portal and date/time dependencies, resolving all cargo-audit warnings</li>
+        </ul>
+      </description>
+    </release>
     <release version="1.3.1" date="2026-09-25">
       <description>
         <p>Fixed a startup crash on machines that had ever built SuperShot

@@ -152,7 +152,7 @@ Download the latest `.deb` for your architecture (`amd64` or `arm64`) from the
 [Releases](https://github.com/axpnet/supershot/releases) page:
 
 ```sh
-sudo apt install ./supershot_1.3.0_amd64.deb
+sudo apt install ./supershot_1.3.2_amd64.deb
 ```
 
 Using `apt` rather than `dpkg -i` lets it resolve the runtime dependencies.
@@ -163,8 +163,8 @@ For distributions whose GTK 4 or libadwaita is older than SuperShot needs, and
 for immutable systems:
 
 ```sh
-chmod +x SuperShot-1.3.0-x86_64.AppImage
-./SuperShot-1.3.0-x86_64.AppImage
+chmod +x SuperShot-1.3.2-x86_64.AppImage
+./SuperShot-1.3.2-x86_64.AppImage
 ```
 
 ### From source
@@ -178,8 +178,8 @@ sudo update-desktop-database /usr/share/applications/
 
 `scripts/install.sh DESTDIR [PREFIX]` is the same installer every packaging
 channel uses, so a manual install gets exactly what a package would: binary,
-desktop entry, GSettings schema, AppStream metadata, icons, man page, and all
-14 translation catalogs.
+desktop entry, D-Bus session service, GSettings schema, AppStream metadata,
+icons, man page, and all 14 translation catalogs.
 
 ## Usage
 

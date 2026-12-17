@@ -52,7 +52,7 @@ and `.idea/` out of the repository.
 SuperShot/
   Cargo.toml             Package manifest and dependency declarations
   Cargo.lock             Pinned dependency versions
-  build.rs               Build script: auto-installs GSettings schema for development
+  build.rs               Build script: compiles development schemas and translations
   src/
     main.rs              Entry point, CLI argument parsing (clap), dispatch
     app.rs               AdwApplication subclass, application lifecycle
@@ -65,6 +65,7 @@ SuperShot/
     editing.rs           Non-destructive edit state and pixel operations
   data/
     com.github.axpnet.SuperShot.desktop       Desktop launcher
+    com.github.axpnet.SuperShot.service.in    D-Bus session service template
     com.github.axpnet.SuperShot.metainfo.xml  AppStream metadata
     com.github.axpnet.SuperShot.gschema.xml   GSettings schema
     icons/hicolor/scalable/apps/              SVG application icon
@@ -98,9 +99,9 @@ SuperShot/
 cargo run
 ```
 
-The `build.rs` script automatically copies the GSettings schema to
-`~/.local/share/glib-2.0/schemas/` and compiles it, so no manual
-installation is required during development.
+The `build.rs` script compiles the GSettings schema and translation catalogs
+into Cargo's output directory, so no manual installation is required during
+development and nothing is written into `$HOME`.
 
 ### Release build
 
@@ -300,36 +301,27 @@ catalog; edit them directly.
 
 ### .deb package
 
-The `pkg-deb/` directory contains the Debian packaging structure. To build:
-
 ```sh
 cargo build --release
-strip target/release/supershot
-mkdir -p pkg-deb/usr/bin
-cp target/release/supershot pkg-deb/usr/bin/
-
-# Copy data files to pkg-deb/usr/share/ (must mirror data/ exactly)
-cp data/com.github.axpnet.SuperShot.desktop    pkg-deb/usr/share/applications/
-cp data/com.github.axpnet.SuperShot.gschema.xml pkg-deb/usr/share/glib-2.0/schemas/
-cp data/com.github.axpnet.SuperShot.metainfo.xml pkg-deb/usr/share/metainfo/
-cp data/icons/hicolor/scalable/apps/com.github.axpnet.SuperShot.svg \
-   pkg-deb/usr/share/icons/hicolor/scalable/apps/
-
-dpkg-deb --build pkg-deb supershot_<VERSION>_amd64.deb
+./scripts/build-deb.sh
 ```
 
-**Important:** The files in `pkg-deb/usr/share/` must always be exact copies
-of the canonical files in `data/`. Never edit the `pkg-deb/` copies directly.
+The script uses the shared installer, derives the version and architecture,
+resolves shared-library dependencies, strips the staged binary and runs
+`lintian` when available. The canonical data files live in `data/`; the D-Bus
+service template receives the selected installation prefix during installation.
 
 ### Flatpak
 
-A Flatpak manifest is planned for Flathub submission. Contributions to the
-`com.github.axpnet.SuperShot.yml` manifest are welcome.
+`com.github.axpnet.SuperShot.yml` builds from the vendored crate list in
+`cargo-sources.json`. After changing `Cargo.lock`, regenerate that list with
+`./scripts/gen-cargo-sources.py`.
 
 ### Snap / AppImage
 
-Snap and AppImage packaging is under consideration. If you have experience
-with either format, contributions are especially welcome.
+The Snap definition is `snap/snapcraft.yaml`. Build an AppImage from a release
+binary with `./scripts/build-appimage.sh`; both channels use the shared
+installer.
 
 ---
 

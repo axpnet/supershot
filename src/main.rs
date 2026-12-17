@@ -92,6 +92,10 @@ struct Cli {
     /// Print session diagnostics (display server, portal, fallback tools) and exit
     #[arg(long)]
     doctor: bool,
+
+    /// Run as a D-Bus-activated application service.
+    #[arg(long, hide = true)]
+    gapplication_service: bool,
 }
 
 impl Cli {
@@ -113,6 +117,11 @@ fn main() {
     i18n::init();
 
     let cli = Cli::parse();
+    let app_args = if cli.gapplication_service {
+        vec!["supershot", "--gapplication-service"]
+    } else {
+        vec!["supershot"]
+    };
 
     // zbus (used by ashpd for portal communication) requires a tokio runtime,
     // and the save pipeline dispatches its CPU-bound work through
@@ -134,7 +143,7 @@ fn main() {
             println!("{}", capture::session_report());
             gtk4::prelude::ApplicationExt::quit(app);
         });
-        app.run_with_args(&["supershot"]);
+        app.run_with_args(&app_args);
         return;
     }
 
@@ -146,7 +155,7 @@ fn main() {
             std::process::exit(1);
         }
         app.set_edit_target(Some(path));
-        app.run_with_args(&["supershot"]);
+        app.run_with_args(&app_args);
         return;
     }
 
@@ -161,11 +170,24 @@ fn main() {
             capture::start_headless(delay, options.clone());
         });
         // Arguments were already consumed by clap; hand GApplication only the
-        // program name so it does not try to parse them a second time.
-        app.run_with_args(&["supershot"]);
+        // program name and its own service flag so it does not parse the rest again.
+        app.run_with_args(&app_args);
     } else {
         // The window is created by the application's own `activate`
         // implementation; no additional handler is needed here.
-        app.run_with_args(&["supershot"]);
+        app.run_with_args(&app_args);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::Cli;
+    use clap::Parser;
+
+    #[test]
+    fn accepts_gapplication_service_flag() {
+        let cli = Cli::try_parse_from(["supershot", "--gapplication-service"])
+            .expect("D-Bus activation arguments should parse");
+        assert!(cli.gapplication_service);
     }
 }
